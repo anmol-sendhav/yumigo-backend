@@ -24,10 +24,11 @@ app:
     refresh-token-expiry-days: 7
     issuer: yumigo
 
-  data:
-    redis:
-      host: localhost
-      port: 6379
+  spring:
+    data:
+      redis:
+        host: localhost
+        port: 6379
 
 yumigo:
   order:

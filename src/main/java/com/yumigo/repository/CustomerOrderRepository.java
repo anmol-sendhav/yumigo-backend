@@ -35,4 +35,5 @@ public  interface CustomerOrderRepository extends JpaRepository<CustomerOrder, L
     Page<CustomerOrder> findForOwner(@Param("ownerId") Long ownerId,
                                      @Param("status") OrderStatus status,
                                      Pageable pageable);
+
 }

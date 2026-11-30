@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Yumigo Location Test</title>
+</head>
+<body>
+
+<h2>Yumigo Live Location Test</h2>
+
+<button onclick="connect()">Connect</button>
+<pre id="output"></pre>
+
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7/bundles/stomp.umd.min.js"></script>
+
+<script>
+    let client;
+
+    function connect() {
+        client = new StompJs.Client({
+            brokerURL: "ws://localhost:8080/ws",
+
+            onConnect: () => {
+                document.getElementById("output").textContent =
+                    "Connected to Yumigo WebSocket";
+
+                client.subscribe("/topic/delivery/1", message => {
+                    document.getElementById("output").textContent =
+                        message.body;
+                });
+            },
+
+            onStompError: frame => {
+                console.error(frame);
+            }
+        });
+
+        client.activate();
+    }
+</script>
+
+</body>
+</html>
