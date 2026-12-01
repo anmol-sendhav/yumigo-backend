@@ -39,6 +39,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/restaurants/my").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/restaurants",
                                 "/api/v1/restaurants/{id}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/restaurants/{id}/reviews").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/restaurants/{id}/menu").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex

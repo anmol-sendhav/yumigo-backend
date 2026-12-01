@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+
 import org.springframework.security.access.AccessDeniedException;
 
 @RestControllerAdvice
@@ -91,6 +93,22 @@ public class GlobalExceptionHandler {
                                                             HttpServletRequest request) {
         return build(HttpStatus.FORBIDDEN,
                 "You do not have permission to perform this action", request, null);
+    }
+
+    @ExceptionHandler(CouponNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleCouponNotFound(
+            CouponNotFoundException ex) {
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(CouponNotApplicableException.class)
+    public ResponseEntity<Map<String, String>> handleCouponNotApplicable(
+            CouponNotApplicableException ex) {
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("message", ex.getMessage()));
     }
 
     // Last resort: log the real error, send a generic message
