@@ -4,6 +4,7 @@ import com.yumigo.dto.request.order.CancelOrderRequest;
 import com.yumigo.dto.request.order.UpdateOrderStatusRequest;
 import com.yumigo.entity.CustomerOrder;
 import com.yumigo.entity.OrderStatusHistory;
+import com.yumigo.entity.Restaurant;
 import com.yumigo.entity.User;
 import com.yumigo.enums.OrderStatus;
 import com.yumigo.enums.PaymentStatus;
@@ -18,6 +19,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 
@@ -32,13 +35,21 @@ class OrderServiceImplTest {
     @Mock OrderStatusHistoryRepository historyRepository;
     @Mock UserRepository userRepository;
     @Mock OrderMapper orderMapper;
+    @Mock ApplicationEventPublisher publisher;
 
     @InjectMocks OrderServiceImpl orderService;
 
     private CustomerOrder orderWith(OrderStatus status) {
+        User owner = new User();      ReflectionTestUtils.setField(owner, "id", 10L);
+        User customer = new User();   ReflectionTestUtils.setField(customer, "id", 20L);
+        Restaurant restaurant = new Restaurant();
+        restaurant.setOwner(owner);
+
         CustomerOrder order = new CustomerOrder();
         order.setStatus(status);
         order.setPaymentStatus(PaymentStatus.PENDING);
+        order.setCustomer(customer);
+        order.setRestaurant(restaurant);
         return order;
     }
 

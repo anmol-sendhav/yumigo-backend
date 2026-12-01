@@ -4,6 +4,7 @@ import com.yumigo.cart.CartData;
 import com.yumigo.cart.CartStore;
 import com.yumigo.config.OrderProperties;
 import com.yumigo.dto.common.PageResponse;
+import com.yumigo.dto.request.event.OrderStatusChangedEvent;
 import com.yumigo.dto.request.order.CancelOrderRequest;
 import com.yumigo.dto.request.order.PlaceOrderRequest;
 import com.yumigo.dto.request.order.UpdateOrderStatusRequest;
@@ -20,6 +21,7 @@ import com.yumigo.mapper.OrderMapper;
 import com.yumigo.repository.*;
 import com.yumigo.service.OrderService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -51,6 +53,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderStatusHistoryRepository historyRepository;
     private final OrderMapper orderMapper;
     private final OrderProperties props;
+    private final ApplicationEventPublisher publisher;
 
     @Override
     @Transactional
@@ -114,8 +117,7 @@ public class OrderServiceImpl implements OrderService {
 
         // 6. minimum order amount
         if (subtotal.compareTo(restaurant.getMinOrderAmount()) < 0) {
-            throw new BadRequestException(
-                    "Minimum order amount is " + restaurant.getMinOrderAmount());
+            throw new BadRequestException("Minimum order amount is " + restaurant.getMinOrderAmount());
         }
 
         // 7. money: always calculated on the server
@@ -159,9 +161,11 @@ public class OrderServiceImpl implements OrderService {
         history.setRemark("Order placed");
         historyRepository.save(history);
 
+        publisher.publishEvent(new OrderStatusChangedEvent(saved.getId(), saved.getOrderNumber(),
+        customerId, restaurant.getOwner().getId(), null, OrderStatus.PLACED));
+
         // 10. the cart has become an order
         cartStore.delete(customerId);
-
         return orderMapper.toResponse(saved);
     }
 
@@ -169,8 +173,7 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(readOnly = true)
     public PageResponse<OrderSummaryResponse> getMyOrders(Long customerId, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 50));
-        return PageResponse.from(
-                orderRepository.findByCustomerIdOrderByPlacedAtDesc(customerId, pageable)
+        return PageResponse.from(orderRepository.findByCustomerIdOrderByPlacedAtDesc(customerId, pageable)
                         .map(orderMapper::toSummary));
     }
 
@@ -250,7 +253,7 @@ public class OrderServiceImpl implements OrderService {
 
         if (target == OrderStatus.DELIVERED) {
             order.setDeliveredAt(LocalDateTime.now());
-            order.setPaymentStatus(PaymentStatus.PAID);          // cash collected on delivery
+            order.setPaymentStatus(PaymentStatus.PAID);
         }
         if (target == OrderStatus.REJECTED || target == OrderStatus.CANCELLED) {
             order.setCancelReason(remark);
@@ -263,6 +266,9 @@ public class OrderServiceImpl implements OrderService {
         history.setChangedBy(actor);
         history.setRemark(remark);
         historyRepository.save(history);
+
+        publisher.publishEvent(new OrderStatusChangedEvent(order.getId(), order.getOrderNumber(),
+        order.getCustomer().getId(), order.getRestaurant().getOwner().getId(), from, target));
     }
     private String generateOrderNumber() {
         String date = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);

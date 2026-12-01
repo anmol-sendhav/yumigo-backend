@@ -1,81 +1,54 @@
 package com.yumigo.controller;
 
-import com.yumigo.dto.request.notification.NotificationRequest;
+import com.yumigo.dto.common.PageResponse;
 import com.yumigo.dto.response.notification.NotificationResponse;
+import com.yumigo.dto.response.notification.UnreadCountResponse;
+import com.yumigo.security.CustomUserDetails;
 import com.yumigo.service.NotificationService;
-import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/notifications")
+@RequiredArgsConstructor
 public class NotificationController {
 
     private final NotificationService notificationService;
 
-    public NotificationController(NotificationService notificationService) {
-        this.notificationService = notificationService;
-    }
-
-    @PostMapping
-    public ResponseEntity<NotificationResponse> createNotification(
-            @Valid @RequestBody NotificationRequest request) {
-
-        NotificationResponse response =
-                notificationService.createNotification(request);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
-    }
-
-    @GetMapping("/user/{userId}")
-    public ResponseEntity<List<NotificationResponse>> getNotifications(
-            @PathVariable Long userId) {
-
+    @GetMapping
+    public ResponseEntity<PageResponse<NotificationResponse>> list(
+            @RequestParam(defaultValue = "false") boolean unreadOnly,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal CustomUserDetails principal) {
         return ResponseEntity.ok(
-                notificationService.getNotificationsByUserId(userId));
+                notificationService.getMyNotifications(principal.getId(), unreadOnly, page, size));
     }
 
-    @GetMapping("/user/{userId}/unread")
-    public ResponseEntity<List<NotificationResponse>> getUnreadNotifications(
-            @PathVariable Long userId) {
-
-        return ResponseEntity.ok(
-                notificationService.getUnreadNotifications(userId));
+    @GetMapping("/unread-count")
+    public ResponseEntity<UnreadCountResponse> unreadCount(
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        return ResponseEntity.ok(notificationService.getUnreadCount(principal.getId()));
     }
 
-    @GetMapping("/user/{userId}/unread-count")
-    public ResponseEntity<Long> getUnreadCount(
-            @PathVariable Long userId) {
-
-        return ResponseEntity.ok(
-                notificationService.getUnreadCount(userId));
-    }
-
-    @PatchMapping("/{notificationId}/read")
+    @PatchMapping("/{id}/read")
     public ResponseEntity<NotificationResponse> markAsRead(
-            @PathVariable Long notificationId) {
-
-        return ResponseEntity.ok(
-                notificationService.markAsRead(notificationId));
+            @PathVariable Long id, @AuthenticationPrincipal CustomUserDetails principal) {
+        return ResponseEntity.ok(notificationService.markAsRead(principal.getId(), id));
     }
 
-    @PatchMapping("/user/{userId}/read-all")
-    public ResponseEntity<Void> markAllAsRead(
-            @PathVariable Long userId) {
-
-        notificationService.markAllAsRead(userId);
-
+    @PatchMapping("/read-all")
+    public ResponseEntity<Void> markAllAsRead(@AuthenticationPrincipal CustomUserDetails principal) {
+        notificationService.markAllAsRead(principal.getId());
         return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping("/{notificationId}")
-    public ResponseEntity<Void> deleteNotification(
-            @PathVariable Long notificationId) {
-
-        notificationService.deleteNotification(notificationId);
-
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(
+            @PathVariable Long id, @AuthenticationPrincipal CustomUserDetails principal) {
+        notificationService.delete(principal.getId(), id);
         return ResponseEntity.noContent().build();
     }
 }

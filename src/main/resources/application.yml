@@ -14,7 +14,7 @@ spring:
     show-sql: true
 
   flyway:
-    enabled: true
+    enabled: false
     locations: classpath:db/migration
 
 app:
@@ -34,3 +34,4 @@ yumigo:
   order:
     delivery-fee: 30.00
     tax-percent: 5.00
+

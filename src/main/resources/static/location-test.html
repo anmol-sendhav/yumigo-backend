@@ -1,13 +1,18 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Yumigo Location Test</title>
+    <title>Yumigo Live Location Test</title>
 </head>
 <body>
 
 <h2>Yumigo Live Location Test</h2>
 
+<input id="token" placeholder="Paste access token" style="width:500px">
+<input id="deliveryId" placeholder="Delivery ID" value="1">
+
 <button onclick="connect()">Connect</button>
+<button onclick="disconnect()">Disconnect</button>
+
 <pre id="output"></pre>
 
 <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7/bundles/stomp.umd.min.js"></script>
@@ -16,25 +21,50 @@
     let client;
 
     function connect() {
+
+        const token = document.getElementById("token").value.trim();
+        const deliveryId = document.getElementById("deliveryId").value.trim();
+
         client = new StompJs.Client({
+
             brokerURL: "ws://localhost:8080/ws",
 
+            connectHeaders: {
+                Authorization: "Bearer " + token
+            },
+
             onConnect: () => {
+
                 document.getElementById("output").textContent =
                     "Connected to Yumigo WebSocket";
 
-                client.subscribe("/topic/delivery/1", message => {
+                client.subscribe("/topic/delivery/" + deliveryId, message => {
+
                     document.getElementById("output").textContent =
                         message.body;
                 });
             },
 
             onStompError: frame => {
-                console.error(frame);
+                document.getElementById("output").textContent =
+                    "STOMP error: " + frame.headers.message;
+            },
+
+            onWebSocketError: error => {
+                console.error(error);
             }
         });
 
         client.activate();
+    }
+
+    function disconnect() {
+
+        if (client) {
+            client.deactivate();
+            document.getElementById("output").textContent =
+                "Disconnected";
+        }
     }
 </script>
 

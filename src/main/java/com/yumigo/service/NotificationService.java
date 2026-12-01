@@ -1,22 +1,16 @@
 package com.yumigo.service;
 
-import com.yumigo.dto.request.notification.NotificationRequest;
+import com.yumigo.dto.common.PageResponse;
 import com.yumigo.dto.response.notification.NotificationResponse;
-import java.util.List;
+import com.yumigo.dto.response.notification.UnreadCountResponse;
+import com.yumigo.enums.NotificationType;
+
 
 public interface NotificationService {
-
-    NotificationResponse createNotification(NotificationRequest request);
-
-    List<NotificationResponse> getNotificationsByUserId(Long userId);
-
-    List<NotificationResponse> getUnreadNotifications(Long userId);
-
-    long getUnreadCount(Long userId);
-
-    NotificationResponse markAsRead(Long notificationId);
-
+    void notifyUser(Long userId, Long orderId, NotificationType type, String title, String message);
+    PageResponse<NotificationResponse> getMyNotifications(Long userId, boolean unreadOnly, int page, int size);
+    UnreadCountResponse getUnreadCount(Long userId);
+    NotificationResponse markAsRead(Long userId, Long notificationId);
     void markAllAsRead(Long userId);
-
-    void deleteNotification(Long notificationId);
+    void delete(Long userId, Long notificationId);
 }
