@@ -23,7 +23,7 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
     public void handle(HttpServletRequest request, HttpServletResponse response,
                        AccessDeniedException ex) throws IOException {
         ErrorResponse body = new ErrorResponse(LocalDateTime.now(), 403, "Forbidden",
-                "You do not have permission to perform this action", request.getRequestURI(), null);
+                "You do not have permission to perform this action", request.getRequestURI(),null);
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         objectMapper.writeValue(response.getOutputStream(), body);
