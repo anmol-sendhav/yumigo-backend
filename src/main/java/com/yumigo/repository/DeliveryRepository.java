@@ -1,7 +1,10 @@
 package com.yumigo.repository;
 
 import com.yumigo.entity.Delivery;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
 import java.util.Optional;
 
 public interface DeliveryRepository extends JpaRepository<Delivery, Long> {
@@ -15,4 +18,15 @@ public interface DeliveryRepository extends JpaRepository<Delivery, Long> {
     boolean existsByIdAndOrder_Customer_Id(Long deliveryId, Long customerId);
 
     boolean existsByIdAndPartner_User_Id(Long deliveryId, Long userId);
+
+    @EntityGraph(attributePaths = {
+            "order",
+            "order.restaurant",
+            "order.restaurant.owner",
+            "order.customer",
+            "partner",
+            "partner.user"
+    })
+    List<Delivery> findAllByPartner_IdOrderByAssignedAtDesc(Long partnerId);
+
 }

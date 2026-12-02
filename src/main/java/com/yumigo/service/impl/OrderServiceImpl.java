@@ -186,13 +186,11 @@ public class OrderServiceImpl implements OrderService {
     }
 
     private static final Map<OrderStatus, Set<OrderStatus>> OWNER_TRANSITIONS = Map.of(
-            OrderStatus.PLACED,
-            Set.of(OrderStatus.ACCEPTED, OrderStatus.REJECTED),
-            OrderStatus.ACCEPTED,
-            Set.of(OrderStatus.PREPARING),
-            OrderStatus.PREPARING,
-            Set.of(OrderStatus.READY)
+            OrderStatus.PLACED,    Set.of(OrderStatus.ACCEPTED, OrderStatus.REJECTED),
+            OrderStatus.ACCEPTED,  Set.of(OrderStatus.PREPARING),
+            OrderStatus.PREPARING, Set.of(OrderStatus.READY)
     );
+
 
     private static final Set<OrderStatus> CUSTOMER_CANCELLABLE =
             Set.of(OrderStatus.PLACED, OrderStatus.ACCEPTED);
