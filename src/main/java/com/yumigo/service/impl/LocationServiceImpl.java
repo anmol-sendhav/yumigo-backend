@@ -25,13 +25,15 @@ public class LocationServiceImpl implements LocationService {
     @Override
     public LocationResponse updateLocation(Long partnerId, LocationUpdateRequest request) {
 
-        Delivery delivery = deliveryRepository
-                .findByIdAndPartner_Id(request.deliveryId(),partnerId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Delivery not found or not assigned to this partner"));
+        Delivery delivery = deliveryRepository.findByIdAndPartner_Id(request.deliveryId(),partnerId)
+        .orElseThrow(() -> new IllegalArgumentException("Delivery not found or not assigned to this partner"));
 
         if (delivery.getDeliveredAt() != null) {
             throw new IllegalStateException("Delivery is already completed");
+        }
+
+        if (delivery.getPickedUpAt() == null) {
+            throw new IllegalStateException("Delivery has not been picked up yet");
         }
 
         LocationResponse response = LocationResponse.builder()
@@ -59,7 +61,6 @@ public class LocationServiceImpl implements LocationService {
     public LocationResponse getLatestLocation(Long deliveryId) {
 
         String key = "yumigo:delivery:" + deliveryId + ":location";
-
         String value = redisTemplate.opsForValue().get(key);
 
         if (value == null) {

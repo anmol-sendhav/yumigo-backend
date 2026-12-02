@@ -122,16 +122,33 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
+    @Transactional
     public CartResponse updateQuantity(Long userId, Long menuItemId, UpdateCartItemRequest request) {
 
-        CartData cart = cartStore.find(userId).orElseThrow(
-        () -> new ResourceNotFoundException("Cart Item",menuItemId));
-
-        if(!cart.getItems().containsKey(menuItemId)){
-            throw new ResourceNotFoundException("Cart Item",menuItemId);
+    if(request.quantity() == null || request.quantity() < 1 || request.quantity() > MAX_QUANTITY_PER_ITEM) {
+       throw new BadRequestException("Quantity must be between 1 and " + MAX_QUANTITY_PER_ITEM);
         }
-        cart.getItems().put(menuItemId,request.quantity());
-        cartStore.save(userId,cart);
+
+    CartData cart = cartStore.find(userId).orElseThrow(() ->
+            new ResourceNotFoundException("Cart Item", menuItemId));
+
+        if (!cart.getItems().containsKey(menuItemId)) {
+            throw new ResourceNotFoundException("Cart Item", menuItemId);
+        }
+
+        MenuItem item = menuItemRepository.findById(menuItemId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu Item", menuItemId));
+
+        if (!item.isAvailable()) {
+            throw new BadRequestException("This item is currently unavailable");
+        }
+
+        if (item.getRestaurant().getStatus() != RestaurantStatus.ACTIVE) {
+            throw new BadRequestException("This restaurant is not accepting orders");
+        }
+
+        cart.getItems().put(menuItemId, request.quantity());
+        cartStore.save(userId, cart);
         return getCart(userId);
     }
 

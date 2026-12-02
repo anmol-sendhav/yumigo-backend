@@ -1,5 +1,7 @@
 package com.yumigo.security;
 
+import com.yumigo.enums.Role;
+import com.yumigo.repository.DeliveryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
@@ -9,6 +11,9 @@ import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.stereotype.Component;
+import java.security.Principal;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Component
 @RequiredArgsConstructor
@@ -16,6 +21,8 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final DeliveryRepository deliveryRepository;
+    private static final Pattern DELIVERY_PATTERN = Pattern.compile("^/topic/delivery/(\\d+)$");
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
@@ -43,39 +50,56 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
             }
 
             Long userId = jwtService.extractUserId(token);
+
             CustomUserDetails user = userDetailsService.loadUserById(userId);
 
             if (!user.isEnabled() || !user.isAccountNonLocked()) {
                 throw new IllegalArgumentException("User is not allowed to connect");
             }
 
-            UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(
-                            String.valueOf(userId),
-                            null,
-                            user.getAuthorities()
-                    );
+            UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                            String.valueOf(userId),null,user.getAuthorities());
 
             accessor.setUser(authentication);
         }
 
         if (command == StompCommand.SUBSCRIBE) {
+            Principal principal = accessor.getUser();
+
+            if (principal == null) {
+                throw new IllegalArgumentException("Unauthenticated subscription");
+            }
 
             String destination = accessor.getDestination();
 
-            boolean notificationDestination =
-                    "/user/queue/notifications".equals(destination);
+            if ("/user/queue/notifications".equals(destination)) {
+                return message;
+            }
 
-            boolean deliveryDestination =
-                    destination != null &&
-                            destination.matches("/topic/delivery/[0-9]+");
+            Matcher matcher = destination == null ? null : DELIVERY_PATTERN.matcher(destination);
 
-            if (!notificationDestination && !deliveryDestination) {
+            if (matcher == null || !matcher.matches()) {
                 throw new IllegalArgumentException("Subscription destination not allowed");
             }
 
-            if (accessor.getUser() == null) {
-                throw new IllegalArgumentException("Unauthenticated subscription");
+            Long deliveryId = Long.valueOf(matcher.group(1));
+            Long userId = Long.valueOf(principal.getName());
+
+            CustomUserDetails user = userDetailsService.loadUserById(userId);
+
+            Role role = user.getRole();
+            boolean authorized = false;
+
+            if (role == Role.CUSTOMER) {
+                authorized = deliveryRepository.existsByIdAndOrder_Customer_Id(deliveryId, userId);
+            }
+
+            if (role == Role.DELIVERY_PARTNER) {
+                authorized = deliveryRepository.existsByIdAndPartner_User_Id(deliveryId, userId);
+            }
+
+            if (!authorized) {
+                throw new IllegalArgumentException("You are not authorized to access this delivery");
             }
         }
 
