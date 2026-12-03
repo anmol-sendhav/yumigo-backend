@@ -162,7 +162,6 @@ public class DeliveryServiceImpl implements DeliveryService {
 
         if (target == OrderStatus.DELIVERED) {
             order.setDeliveredAt(LocalDateTime.now());
-            order.setPaymentStatus(PaymentStatus.PAID);
         }
 
         OrderStatusHistory history = new OrderStatusHistory();

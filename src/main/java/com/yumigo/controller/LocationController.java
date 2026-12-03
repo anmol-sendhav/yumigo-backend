@@ -27,6 +27,7 @@ public class LocationController {
     private final DeliveryRepository deliveryRepository;
 
     @PostMapping
+    @PreAuthorize("hasRole('DELIVERY_PARTNER')")
     public ResponseEntity<LocationResponse> updateLocation(@AuthenticationPrincipal CustomUserDetails user,
             @Valid @RequestBody LocationUpdateRequest request) {
 

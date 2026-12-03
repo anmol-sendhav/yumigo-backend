@@ -37,7 +37,8 @@ public class SecurityConfig {
                                 "/notification-test.html",
                                 "/ws", "/ws/**",
                                 "/location-test.html",
-                                "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                                "/swagger-ui/**", "/swagger-ui.html",
+                                "/v3/api-docs/**","/api/v1/payments/webhook/").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/restaurants/my").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/restaurants",
                                 "/api/v1/restaurants/{id}").permitAll()

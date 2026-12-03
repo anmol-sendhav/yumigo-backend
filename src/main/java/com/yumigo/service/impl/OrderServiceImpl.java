@@ -42,7 +42,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
 
-    private static final Set<PaymentMethod> SUPPORTED_PAYMENT_METHODS = Set.of(PaymentMethod.COD);
+    private static final Set<PaymentMethod> SUPPORTED_PAYMENT_METHODS =
+    Set.of(PaymentMethod.COD, PaymentMethod.ONLINE);
 
     private final CartStore cartStore;
     private final UserRepository userRepository;
@@ -59,9 +60,8 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public OrderResponse placeOrder(Long customerId, PlaceOrderRequest request) {
 
-        // 1. payment method we can actually process
         if (!SUPPORTED_PAYMENT_METHODS.contains(request.paymentMethod())) {
-            throw new BadRequestException("Only cash on delivery is available right now");
+            throw new BadRequestException("Unsupported payment method");
         }
 
         // 2. cart
@@ -131,7 +131,11 @@ public class OrderServiceImpl implements OrderService {
         order.setOrderNumber(generateOrderNumber());
         order.setCustomer(customer);
         order.setRestaurant(restaurant);
-        order.setStatus(OrderStatus.PLACED);
+
+        OrderStatus initialStatus = request.paymentMethod() == PaymentMethod.COD
+                ? OrderStatus.PLACED : OrderStatus.PAYMENT_PENDING;
+
+        order.setStatus(initialStatus);
         order.setContactPhone(customer.getPhone());
         order.setDeliveryLine1(address.getLine1());
         order.setDeliveryLine2(address.getLine2());
@@ -156,13 +160,22 @@ public class OrderServiceImpl implements OrderService {
         OrderStatusHistory history = new OrderStatusHistory();
         history.setOrder(saved);
         history.setFromStatus(null);
-        history.setToStatus(OrderStatus.PLACED);
+        history.setToStatus(initialStatus);
         history.setChangedBy(customer);
-        history.setRemark("Order placed");
+        history.setRemark(request.paymentMethod() == PaymentMethod.COD ?
+                "COD order placed" : "Waiting for online payment");
         historyRepository.save(history);
 
-        publisher.publishEvent(new OrderStatusChangedEvent(saved.getId(), saved.getOrderNumber(),
-        customerId, restaurant.getOwner().getId(), null, OrderStatus.PLACED));
+        if (initialStatus == OrderStatus.PLACED) {
+            publisher.publishEvent(new OrderStatusChangedEvent(
+                    saved.getId(),
+                    saved.getOrderNumber(),
+                    customerId,
+                    restaurant.getOwner().getId(),
+                    null,
+                    OrderStatus.PLACED
+            ));
+        }
 
         // 10. the cart has become an order
         cartStore.delete(customerId);
@@ -193,7 +206,7 @@ public class OrderServiceImpl implements OrderService {
 
 
     private static final Set<OrderStatus> CUSTOMER_CANCELLABLE =
-            Set.of(OrderStatus.PLACED, OrderStatus.ACCEPTED);
+            Set.of(OrderStatus.PAYMENT_PENDING, OrderStatus.PLACED, OrderStatus.ACCEPTED);
 
     @Override
     @Transactional(readOnly = true)
@@ -252,8 +265,8 @@ public class OrderServiceImpl implements OrderService {
 
         if (target == OrderStatus.DELIVERED) {
             order.setDeliveredAt(LocalDateTime.now());
-            order.setPaymentStatus(PaymentStatus.PAID);
         }
+
         if (target == OrderStatus.REJECTED || target == OrderStatus.CANCELLED) {
             order.setCancelReason(remark);
         }

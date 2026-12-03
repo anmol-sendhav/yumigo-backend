@@ -1,5 +1,7 @@
-
 spring:
+  config:
+    import: optional:file:.env[.properties]
+
   application:
     name: yumigo
 
@@ -34,3 +36,8 @@ yumigo:
   order:
     delivery-fee: 30.00
     tax-percent: 5.00
+
+    razorpay:
+      key-id: ${RAZORPAY_KEY_ID}
+      key-secret: ${RAZORPAY_KEY_SECRET}
+      webhook-secret: ${RAZORPAY_WEBHOOK_SECRET}

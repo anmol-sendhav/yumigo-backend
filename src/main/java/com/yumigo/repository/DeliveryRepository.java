@@ -29,4 +29,6 @@ public interface DeliveryRepository extends JpaRepository<Delivery, Long> {
     })
     List<Delivery> findAllByPartner_IdOrderByAssignedAtDesc(Long partnerId);
 
+    boolean existsByOrder_IdAndPartner_User_Id(Long orderId, Long userId);
+
 }

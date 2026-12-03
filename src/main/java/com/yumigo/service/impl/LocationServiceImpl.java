@@ -28,12 +28,12 @@ public class LocationServiceImpl implements LocationService {
         Delivery delivery = deliveryRepository.findByIdAndPartner_Id(request.deliveryId(),partnerId)
         .orElseThrow(() -> new IllegalArgumentException("Delivery not found or not assigned to this partner"));
 
-        if (delivery.getDeliveredAt() != null) {
-            throw new IllegalStateException("Delivery is already completed");
+        if (delivery.getPickedUpAt() == null) {
+            throw new IllegalStateException("Location tracking starts after order pickup");
         }
 
-        if (delivery.getPickedUpAt() == null) {
-            throw new IllegalStateException("Delivery has not been picked up yet");
+        if (delivery.getDeliveredAt() != null) {
+            throw new IllegalStateException("Delivery is already completed");
         }
 
         LocationResponse response = LocationResponse.builder()
